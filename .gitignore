@@ -1,2 +1,21 @@
-# Local Netlify folder
-.netlify
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Logs y temporales
+*.log
+*.zip
+
+# Archivos de entorno
+.env
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+
+# Certificados y claves
+*.key
+*.crt
+*.pem
+
