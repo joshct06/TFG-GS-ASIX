@@ -1,0 +1,119 @@
+================================================================================
+                    JOSHDETECTS - CHULETA DE COMANDOS
+================================================================================
+
+📌 INICIAR EL PROGRAMA
+================================================================================
+cd dashboard && npm start
+cd scripts && py monitor.py
+
+
+🧹 LIMPIAR DATOS DE PRUEBA (alertas, IPs bloqueadas, etc.)
+================================================================================
+docker exec -it joshdetects-mysql mysql -uroot -prootpass -e "DELETE FROM joshdetects.ips_bloqueadas; DELETE FROM joshdetects.logs_monitorizacion;"
+
+
+🛑 PARAR SERVICIO WEB (para simular caída)
+================================================================================
+docker stop joshdetects-web
+
+
+🔒 BLOQUEAR IP DE PRUEBA (básico)
+================================================================================
+curl -X POST http://localhost:5000/api/bloquear -H "Content-Type: application/json" -d "{\"ip\": \"192.168.1.100\"}"
+
+
+📋 VER LOG DE IPs BLOQUEADAS
+================================================================================
+docker exec -it joshdetects-mysql mysql -uroot -prootpass -e "SELECT id, ip, fecha_bloqueo, motivo FROM joshdetects.ips_bloqueadas;"
+
+
+================================================================================
+                            COMPROBACIONES DE SERVICIOS
+================================================================================
+
+🌐 DNS
+docker exec joshdetects-dns dig google.com
+
+⚠️ SI NO FUNCIONA DNS:
+docker exec joshdetects-dns apt update
+docker exec joshdetects-dns apt install dnsutils -y
+
+
+📡 DHCP
+docker run --rm --network joshdetects_joshnet --cap-add=NET_ADMIN alpine sh -c "apk add busybox-extras && udhcpc -i eth0"
+
+
+🌍 WEB
+Navegador: http://localhost
+
+
+🔌 SSH
+ssh admin@localhost -p 2222
+Contraseña: admin123
+
+⚠️ SI FALLA SSH (clave cambiada):
+ssh-keygen -R "[localhost]:2222"
+
+
+📁 FTP
+docker run --rm --network joshdetects_joshnet alpine sh -c "echo -e 'USER user\nPASS pass\nQUIT' | nc joshdetects-ftp 21"
+
+
+⚙️ BACKEND API
+curl http://localhost:5000/api/estado
+
+
+================================================================================
+                    PRUEBAS DE COLORES EN IPs BLOQUEADAS
+================================================================================
+
+🔴 ROJO (ataque fuerza bruta)
+curl -X POST http://localhost:5000/api/bloquear -H "Content-Type: application/json" -d "{\"ip\": \"192.168.1.100\", \"motivo\": \"ATAQUE FUERZA BRUTA SSH - 10 intentos fallidos\"}"
+
+🟠 NARANJA (escaneo de puertos)
+curl -X POST http://localhost:5000/api/bloquear -H "Content-Type: application/json" -d "{\"ip\": \"10.0.0.50\", \"motivo\": \"ESCANEO DE PUERTOS - 25 puertos sondeados\"}"
+
+🟢 VERDE (bloqueo manual)
+curl -X POST http://localhost:5000/api/bloquear -H "Content-Type: application/json" -d "{\"ip\": \"172.16.0.10\", \"motivo\": \"BLOQUEO MANUAL - Administrador\"}"
+
+
+================================================================================
+                            ACCESO REMOTO (TAILSCALE)
+================================================================================
+
+📱 Dashboard desde móvil (con Tailscale activo):
+http://100.84.112.107:3000
+
+🔐 Panel de administración Tailscale:
+https://login.tailscale.com/admin/machines
+
+
+================================================================================
+                          CERTIFICADO HTTPS (OPCIONAL)
+================================================================================
+
+▶️ EJECUTAR en una nueva terminal:
+tailscale serve --https=443 localhost:3000
+
+🌐 PROBAR en el navegador:
+https://josh.tail2f0258.ts.net/
+
+⚠️ NOTA: Es normal que los servicios no se vean en HTTPS por el problema de mixed content.
+
+
+================================================================================
+                          COMANDOS ÚTILES ADICIONALES
+================================================================================
+
+🔄 RECONSTRUIR TODO (si algo falla)
+docker-compose down
+docker-compose up -d --build
+
+✅ VERIFICAR QUE TODO FUNCIONA
+curl http://localhost:5000/api/estado
+
+🐳 VER CONTENEDORES ACTIVOS
+docker ps
+
+================================================================================

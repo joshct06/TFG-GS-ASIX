@@ -1,0 +1,94 @@
+services:
+  dns:
+    image: ubuntu/bind9:latest
+    container_name: joshdetects-dns
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+    networks:
+      - joshnet
+    restart: unless-stopped
+
+  dhcp:
+    image: alpine:latest
+    container_name: joshdetects-dhcp
+    command: sh -c "apk add dnsmasq && dnsmasq -k --dhcp-range=172.18.0.100,172.18.0.200,12h"
+    cap_add:
+      - NET_ADMIN
+    networks:
+      - joshnet
+    restart: unless-stopped
+
+  web:
+    image: httpd:latest
+    container_name: joshdetects-web
+    ports:
+      - "80:80"
+    networks:
+      - joshnet
+    restart: unless-stopped
+
+  ssh:
+    image: linuxserver/openssh-server:latest
+    container_name: joshdetects-ssh
+    ports:
+      - "2222:2222"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Europe/Madrid
+      - SUDO_ACCESS=true
+      - PASSWORD_ACCESS=true
+      - USER_NAME=admin
+      - USER_PASSWORD=admin123
+    networks:
+      - joshnet
+    restart: unless-stopped
+
+  ftp:
+    image: fauria/vsftpd
+    container_name: joshdetects-ftp
+    ports:
+      - "20-21:20-21"
+      - "21100-21110:21100-21110"
+    environment:
+      - FTP_USER=user
+      - FTP_PASS=pass
+    networks:
+      - joshnet
+    restart: unless-stopped
+
+  mysql:
+    image: mysql:8.0
+    container_name: joshdetects-mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=rootpass
+      - MYSQL_DATABASE=joshdetects
+      - MYSQL_USER=joshuser
+      - MYSQL_PASSWORD=joshpass
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - joshnet
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: joshdetects-backend
+    ports:
+      - "5000:5000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - mysql
+    networks:
+      - joshnet
+    restart: unless-stopped
+
+networks:
+  joshnet:
+    driver: bridge
