@@ -21,7 +21,7 @@ def tg(msg):
 
 # ---------- BASE DE DATOS ----------
 def db():
-    return mysql.connector.connect(host="mysql", port=3306, user="root", password="rootpass", database="joshdetects")
+    return mysql.connector.connect(host="mysql", port=3306, user="root", password="****", database="joshdetects")
 
 # ---------- VERIFICAR CONTENEDOR (USA grep PARA LINUX) ----------
 def corre(nombre):
@@ -73,13 +73,20 @@ def bloquear():
         return jsonify({"error": str(e)}), 500
 
 # ---------- REINICIAR SERVICIO ----------
+SERVICIOS_PERMITIDOS = frozenset({"dns", "web", "ssh", "ftp", "dhcp"})
+
 @app.route('/api/reiniciar', methods=['POST'])
 def reiniciar():
-    servicio = request.json.get('servicio')
+    datos = request.get_json(silent=True)
+    servicio = datos.get('servicio') if isinstance(datos, dict) else None
     if not servicio:
         return jsonify({"error": "No hay servicio"}), 400
+    if not isinstance(servicio, str) or servicio.lower() not in SERVICIOS_PERMITIDOS:
+        return jsonify({"error": "Servicio no valido"}), 400
+    servicio = servicio.lower()
     
-    subprocess.run(f"docker restart joshdetects-{servicio.lower()}", shell=True)
+    # Lista de argumentos sin shell: el valor nunca es interpretado por un intérprete de comandos
+    subprocess.run(["docker", "restart", f"joshdetects-{servicio}"], shell=False)
     
     try:
         c = db()
