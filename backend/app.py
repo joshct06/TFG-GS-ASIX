@@ -5,6 +5,7 @@ import mysql.connector
 from datetime import datetime
 import urllib.request
 import urllib.parse
+import re
 
 app = Flask(__name__)
 CORS(app)
@@ -78,6 +79,9 @@ def reiniciar():
     servicio = request.json.get('servicio')
     if not servicio:
         return jsonify({"error": "No hay servicio"}), 400
+    
+    if not re.match(r'^[a-zA-Z0-9_\-./\\]+$', servicio):
+        return jsonify({"error": "Servicio inválido"}), 400
     
     subprocess.run(f"docker restart joshdetects-{servicio.lower()}", shell=True)
     
